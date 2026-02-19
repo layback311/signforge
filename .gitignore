@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.pyo
+
+# Build
+out/
+dist/
+*.vsix
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Secrets
+.env
+*.key
+.signforge/
+
+# OS
+.DS_Store
+Thumbs.db

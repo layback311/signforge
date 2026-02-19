@@ -1,0 +1,77 @@
+{
+  "name": "signforge",
+  "displayName": "SignForge - Code Signing",
+  "description": "Sign and verify your code commits",
+  "version": "1.0.0",
+  "publisher": "laybot",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other",
+    "Security"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "signforge.sign",
+        "title": "SignForge: Sign Current Commit"
+      },
+      {
+        "command": "signforge.verify",
+        "title": "SignForge: Verify Commit Signature"
+      },
+      {
+        "command": "signforge.history",
+        "title": "SignForge: View Signature History"
+      }
+    ],
+    "configuration": {
+      "title": "SignForge",
+      "properties": {
+        "signforge.secretKey": {
+          "type": "string",
+          "default": "",
+          "description": "Secret key for signing (leave empty to use environment variable)"
+        },
+        "signforge.autoSign": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically sign commits on save"
+        },
+        "signforge.showNotifications": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show notification on sign/verify"
+        }
+      }
+    },
+    "statusBarItems": [
+      {
+        "command": "signforge.status",
+        "text": "$(shield) SignForge",
+        "tooltip": "SignForge Status"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/vscode": "^1.80.0",
+    "typescript": "^5.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/laybot/signforge"
+  },
+  "license": "MIT"
+}

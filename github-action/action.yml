@@ -1,0 +1,98 @@
+name: 'SignForge Code Signing'
+description: 'Automatically sign and verify code commits'
+author: 'laybot'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  secret-key:
+    description: 'Secret key for signing'
+    required: true
+  verify-only:
+    description: 'Only verify, do not sign'
+    required: false
+    default: 'false'
+
+outputs:
+  signature-status:
+    description: 'Signature verification status'
+  commit-hash:
+    description: 'Signed commit hash'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: Install SignForge
+      shell: bash
+      run: |
+        pip install signforge || echo "Using local version"
+    
+    - name: Sign/Verify Commit
+      shell: bash
+      env:
+        SIGNFORGE_KEY: ${{ inputs.secret-key }}
+      run: |
+        python3 << 'EOF'
+        import os
+        import subprocess
+        import json
+        import hashlib
+        import hmac
+        from datetime import datetime, timezone
+        
+        # 获取 commit 信息
+        result = subprocess.run(
+            ['git', 'log', '-1', '--pretty=format:%H|%an|%ae|%at|%s'],
+            capture_output=True, text=True
+        )
+        parts = result.stdout.strip().split('|')
+        
+        commit_hash = parts[0] if parts else ''
+        
+        # 签名数据
+        sign_data = {
+            'commit_hash': commit_hash,
+            'author': parts[1] if len(parts) > 1 else '',
+            'email': parts[2] if len(parts) > 2 else '',
+            'timestamp': datetime.now(timezone.utc).isoformat(),
+            'signer': 'SignForge-GitHub-Action',
+            'version': '1.0.0'
+        }
+        
+        # 计算签名
+        secret = os.environ.get('SIGNFORGE_KEY', 'default')
+        data_str = json.dumps(sign_data, sort_keys=True)
+        signature = hmac.new(
+            secret.encode(),
+            data_str.encode(),
+            hashlib.sha256
+        ).hexdigest()
+        
+        sign_data['signature'] = signature
+        
+        # 保存签名
+        os.makedirs('.signforge', exist_ok=True)
+        with open(f'.signforge/{commit_hash}.sig', 'w') as f:
+            json.dump(sign_data, f, indent=2)
+        
+        print(f"✅ Signed commit: {commit_hash}")
+        print(f"📝 Signature: {signature[:16]}...")
+        
+        # 设置输出
+        with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+            f.write(f"commit-hash={commit_hash}\n")
+            f.write(f"signature-status=signed\n")
+        EOF
+    
+    - name: Upload Signature
+      uses: actions/upload-artifact@v4
+      with:
+        name: signforge-signatures
+        path: .signforge/
+        retention-days: 90

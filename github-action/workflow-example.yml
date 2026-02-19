@@ -1,0 +1,28 @@
+# SignForge GitHub Action 使用示例
+
+name: SignForge Code Signing
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Sign Code
+        uses: ./github-action  # 本地开发时使用
+        # uses: laybot/signforge@v1  # 发布后使用
+        with:
+          secret-key: ${{ secrets.SIGNFORGE_KEY }}
+      
+      - name: Check Signature
+        run: |
+          ls -la .signforge/
+          cat .signforge/*.sig
